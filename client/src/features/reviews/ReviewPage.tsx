@@ -93,9 +93,11 @@ export default function ReviewPage() {
     const disableInputs = loading;
 
     return (
-        <div className="h-full flex flex-col lg:grid lg:gap-6 lg:grid-cols-2">
+        <div className="h-full min-h-0 flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-6 overflow-hidden">
+        {/* <div className="h-full flex flex-col lg:grid lg:gap-6 lg:grid-cols-2"> */}
             {/* Left: input panel */}
-            <section className="flex flex-col h-full rounded-xl lg:rounded-2xl border border-slate-800 bg-slate-900/40 p-3 lg:p-4 mb-4 lg:mb-0">
+            <section className="flex-1 min-h-0 flex flex-col lg:h-full rounded-xl lg:rounded-2xl border border-slate-800 bg-slate-900/40 p-3 lg:p-4 overflow-hidden">
+            {/* <section className="flex flex-col h-full rounded-xl lg:rounded-2xl border border-slate-800 bg-slate-900/40 p-3 lg:p-4 mb-4 lg:mb-0"> */}
                 <div className="mb-3 flex items-center justify-between">
                     <div>
                         <h2 className="text-base lg:text-lg font-semibold">New Code Review</h2>
@@ -164,7 +166,8 @@ export default function ReviewPage() {
             </section>
 
             {/* Right: result panel */}
-            <section className="flex flex-col h-full max-h-[500px] rounded-xl lg:rounded-2xl border border-slate-800 bg-slate-900/40 p-3 lg:p-4">
+            <section className="flex-1 min-h-0 flex flex-col lg:h-full rounded-xl lg:rounded-2xl border border-slate-800 bg-slate-900/40 p-3 lg:p-4 overflow-hidden">
+            {/* <section className="flex flex-col h-full max-h-[500px] rounded-xl lg:rounded-2xl border border-slate-800 bg-slate-900/40 p-3 lg:p-4"> */}
                 <h2 className="text-base lg:text-lg font-semibold mb-2">Review Result</h2>
 
                 <div className="flex-1 min-h-0 overflow-y-auto pr-1">

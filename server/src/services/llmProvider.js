@@ -4,6 +4,7 @@ import { OpenAI } from 'openai';
 
 let geminiClient = null;
 
+
 function getGeminiClient() {
     if (!geminiClient) {
         if (!config.geminiApiKey) throw new Error('GEMINI_API_KEY is missing');
@@ -13,42 +14,118 @@ function getGeminiClient() {
 }
 
 // ---------- Gemini Implementation ----------
-async function chatWithGemini({ systemPrompt, userPrompt, temperature }) {
+// async function chatWithGemini({ systemPrompt, userPrompt, temperature }) {
+//     const genAI = getGeminiClient();
+
+//     try {
+//         const model = genAI.getGenerativeModel({
+//             model: "gemini-flash-latest"
+//         });
+
+//         const fullPrompt = `System: ${systemPrompt}\n\nUser: ${userPrompt}`;
+
+//         const result = await model.generateContent({
+//             contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+//             generationConfig: {
+//                 temperature: temperature || 0.1,
+//                 responseMimeType: "application/json",
+//             },
+//         });
+
+//         const response = await result.response;
+//         return response.text();
+
+//     } catch (error) {
+//         if (error.status === 429) {
+//             console.error("QUOTA ERROR: Please wait 1 minute.");
+//             return JSON.stringify({
+//                 syntax: [],
+//                 quality: [],
+//                 refactoredCode: "",
+//                 overallSummary: "Limit reached. Please try again after a short break.",
+//                 message: "Limit reached. Please try again after a short break.",
+//             });
+//         }
+//         console.error("Gemini Error Details:", error.message);
+//         throw error;
+//     }
+// }
+
+
+async function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function chatWithGemini({
+    systemPrompt,
+    userPrompt,
+    temperature
+}) {
     const genAI = getGeminiClient();
 
-    try {
-        const model = genAI.getGenerativeModel({
-            model: "gemini-flash-latest"
-        });
+    const model = genAI.getGenerativeModel({
+        model: "gemini-2.5-flash-lite"
+    });
 
-        const fullPrompt = `System: ${systemPrompt}\n\nUser: ${userPrompt}`;
+    const fullPrompt = `System: ${systemPrompt}\n\nUser: ${userPrompt}`;
 
-        const result = await model.generateContent({
-            contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-            generationConfig: {
-                temperature: temperature || 0.1,
-                responseMimeType: "application/json",
-            },
-        });
+    const maxRetries = 3;
 
-        const response = await result.response;
-        return response.text();
-
-    } catch (error) {
-        if (error.status === 429) {
-            console.error("QUOTA ERROR: Please wait 1 minute.");
-            return JSON.stringify({
-                syntax: [],
-                quality: [],
-                refactoredCode: "",
-                overallSummary: "Limit reached. Please try again after a short break.",
-                message: "Limit reached. Please try again after a short break.",
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+            const result = await model.generateContent({
+                contents: [
+                    {
+                        role: 'user',
+                        parts: [{ text: fullPrompt }]
+                    }
+                ],
+                generationConfig: {
+                    temperature: temperature ?? 0.1,
+                    responseMimeType: "application/json"
+                }
             });
+
+            const response = await result.response;
+
+            return response.text();
+
+        } catch (error) {
+
+            const status = error.status;
+
+            const retryableErrors = [429, 500, 502, 503, 504];
+
+            // Non-retryable error
+            if (!retryableErrors.includes(status)) {
+                console.error("Gemini API Error:", error.message);
+                throw error;
+            }
+
+            // Maximum retries reached
+            if (attempt === maxRetries) {
+                console.error(
+                    "Gemini failed after maximum retries:",
+                    error.message
+                );
+
+                throw error;
+            }
+
+            // Exponential backoff with jitter
+            const delay =
+                Math.min(1000 * (2 ** attempt), 8000) +
+                Math.random() * 500;
+
+            console.warn(
+                `Gemini returned ${status}. Retrying in ${Math.round(delay)}ms...`
+            );
+
+            await sleep(delay);
         }
-        console.error("Gemini Error Details:", error.message);
-        throw error;
     }
 }
+
 
 
 // ---------- Groq Implementation ----------
@@ -64,7 +141,8 @@ async function chatWithGroq({ systemPrompt, userPrompt, temperature }) {
 
     try {
         const response = await groq.chat.completions.create({
-            model: "llama-3.3-70b-versatile",
+            // model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b", // ya "qwen/qwen3.8-27b"
             messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: userPrompt }
